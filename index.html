@@ -19,9 +19,7 @@
       --accent-gold-hover: #E5B98A;
       --accent-berry: #B86B77;
       --win-green: #7EC49B;
-      --win-green-bg: rgba(126, 196, 155, 0.14);
       --lose-red: #E07A7A;
-      --lose-red-bg: rgba(224, 122, 122, 0.14);
       --radius-lg: 16px;
       --radius-md: 12px;
       --radius-sm: 8px;
@@ -56,12 +54,72 @@
       padding: 16px 14px 64px;
     }
 
+    /* Login Gate */
+    .login-gate {
+      position: fixed;
+      inset: 0;
+      background: var(--bg-base);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 999;
+    }
+
+    .login-gate.hidden {
+      display: none;
+    }
+
+    .login-box {
+      width: 100%;
+      max-width: 360px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 28px 24px;
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.5);
+      text-align: center;
+    }
+
+    .login-title {
+      font-size: 1.55rem;
+      font-weight: 700;
+      color: var(--accent-gold);
+      margin-bottom: 4px;
+    }
+
+    .login-sub {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      margin-bottom: 22px;
+    }
+
+    .login-input {
+      width: 100%;
+      text-align: center;
+      font-size: 1.2rem;
+      letter-spacing: 0.25em;
+      padding: 11px 14px;
+      margin-bottom: 12px;
+    }
+
+    .login-error {
+      font-size: 0.82rem;
+      color: var(--lose-red);
+      min-height: 20px;
+      margin-bottom: 10px;
+    }
+
     .container {
       max-width: 960px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
       gap: 18px;
+    }
+
+    .container.locked {
+      display: none;
     }
 
     /* Header */
@@ -158,22 +216,6 @@
     .btn-sm {
       padding: 5px 10px;
       font-size: 0.78rem;
-    }
-
-    .admin-only {
-      display: none !important;
-    }
-
-    body.is-admin .admin-only {
-      display: inline-flex !important;
-    }
-
-    body.is-admin .admin-only-block {
-      display: block !important;
-    }
-
-    .admin-only-block {
-      display: none !important;
     }
 
     /* Card */
@@ -624,7 +666,18 @@
   </style>
 </head>
 <body>
-  <div class="container">
+  <!-- Site Password Gate -->
+  <div class="login-gate" id="loginGate">
+    <div class="login-box">
+      <div class="login-title">Time is money</div>
+      <div class="login-sub">牌桌戰績與圓桌基金帳本 · 請輸入密碼進入</div>
+      <input type="password" inputmode="numeric" id="sitePassInput" class="login-input" placeholder="•••" />
+      <div class="login-error" id="loginErrorMsg"></div>
+      <button type="button" class="btn btn-primary" style="width:100%; padding:11px;" data-action="site-login">進入帳本</button>
+    </div>
+  </div>
+
+  <div class="container locked" id="appContainer">
     <!-- Header -->
     <header class="header">
       <div>
@@ -638,17 +691,17 @@
         <div class="brand-sub">牌桌戰績與圓桌基金帳本</div>
       </div>
       <div class="toolbar">
-        <button type="button" class="btn btn-secondary" id="btnToggleAdmin" data-action="toggle-admin">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-          <span id="adminBtnLabel">管理員解鎖</span>
-        </button>
-        <button type="button" class="btn btn-secondary admin-only" data-action="open-target">
+        <button type="button" class="btn btn-secondary" data-action="open-target">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
           <span>目標設定</span>
         </button>
-        <button type="button" class="btn btn-secondary admin-only" data-action="open-players">
+        <button type="button" class="btn btn-secondary" data-action="open-players">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           <span>牌咖管理</span>
+        </button>
+        <button type="button" class="btn btn-secondary" data-action="site-logout" title="鎖定畫面">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span>鎖定</span>
         </button>
       </div>
     </header>
@@ -672,7 +725,7 @@
           <div class="stat-value" id="bankerTotalVal">$3,500</div>
         </div>
         <div class="stat-box">
-          <div class="stat-label">贏家 Donate 累計</div>
+          <div class="stat-label">Donate 累計</div>
           <div class="stat-value" id="donateTotalVal">$2,740</div>
         </div>
       </div>
@@ -685,8 +738,8 @@
       </div>
     </section>
 
-    <!-- Quick Entry (Admin Only) -->
-    <section class="card admin-only-block" id="quickEntryCard">
+    <!-- Quick Entry -->
+    <section class="card" id="quickEntryCard">
       <div class="card-header">
         <div class="card-title">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-gold)" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
@@ -714,7 +767,7 @@
 
         <div class="donate-draft-box">
           <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span style="font-size:0.86rem; color:var(--text-secondary); font-weight:500;">同場贏家 Donate（選填，可新增多筆）</span>
+            <span style="font-size:0.86rem; color:var(--text-secondary); font-weight:500;">同場 Donate（選填，可新增多筆）</span>
             <button type="button" class="btn btn-secondary btn-sm" data-action="add-draft-donate">+ 增加一筆 Donate</button>
           </div>
           <div id="draftDonateList"></div>
@@ -756,9 +809,9 @@
       <div class="card-header">
         <div class="card-title">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-gold)" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-          <span>贏家 Donate 明細</span>
+          <span>Donate 明細</span>
         </div>
-        <button type="button" class="btn btn-primary btn-sm admin-only" data-action="open-add-donate">+ 新增 Donate</button>
+        <button type="button" class="btn btn-primary btn-sm" data-action="open-add-donate">+ 新增 Donate</button>
       </div>
       <div class="donate-list" id="donateList"></div>
     </section>
@@ -777,13 +830,13 @@
 
   <script>
     // =========================================================================
-    // 【設定區】請將第一步複製的 Firebase Realtime Database 網址貼在下方引號內
-    // 範例：const FIREBASE_DB_URL = "https://time-is-money-12345-default-rtdb.asia-southeast1.firebasedatabase.app";
+    // 【重要】請把你原本設定好的 Firebase 資料庫網址貼在下方引號內，即可讀取最新雲端資料
     // =========================================================================
-    const FIREBASE_DB_URL = "https://timeismoney-927-default-rtdb.asia-southeast1.firebasedatabase.app/";
-    const ADMIN_PASSCODE = "8888"; // 管理員解鎖密碼，可自行修改
+    const FIREBASE_DB_URL = "https://time-is-money-12345-default-rtdb.asia-southeast1.firebasedatabase.app";
+    const SITE_PASSCODE = "987";
 
     const STORAGE_KEY = "time_is_money_v3_data";
+    const AUTH_SESSION_KEY = "tim_site_unlocked_987";
 
     const DEFAULT_DATA = {
       target: 25000,
@@ -803,7 +856,6 @@
     };
 
     let state = loadLocalData();
-    let isAdmin = sessionStorage.getItem("tim_admin") === "1";
     let draftDonates = [];
     let pendingConfirmFn = null;
 
@@ -834,7 +886,7 @@
     async function syncFromCloud() {
       const url = getCleanDbUrl();
       if (!url) {
-        setSyncStatus("offline", "本機模式（未填雲端網址）");
+        setSyncStatus("offline", "本機模式（請填入雲端網址）");
         return;
       }
       setSyncStatus("syncing", "同步中...");
@@ -907,13 +959,34 @@
       return "val-zero";
     }
 
-    function updateAdminUI() {
-      document.body.classList.toggle("is-admin", isAdmin);
-      document.getElementById("adminBtnLabel").textContent = isAdmin ? "鎖定為訪客檢視" : "管理員解鎖";
+    function checkSiteAuth() {
+      const unlocked = sessionStorage.getItem(AUTH_SESSION_KEY) === "1";
+      document.getElementById("loginGate").classList.toggle("hidden", unlocked);
+      document.getElementById("appContainer").classList.toggle("locked", !unlocked);
+      if (unlocked) {
+        renderAll();
+        syncFromCloud();
+      } else {
+        setTimeout(() => document.getElementById("sitePassInput")?.focus(), 80);
+      }
+    }
+
+    function attemptLogin() {
+      const input = document.getElementById("sitePassInput");
+      const errEl = document.getElementById("loginErrorMsg");
+      if (input.value.trim() === SITE_PASSCODE) {
+        sessionStorage.setItem(AUTH_SESSION_KEY, "1");
+        input.value = "";
+        errEl.textContent = "";
+        checkSiteAuth();
+      } else {
+        errEl.textContent = "密碼錯誤，請重新輸入";
+        input.value = "";
+        input.focus();
+      }
     }
 
     function renderAll() {
-      updateAdminUI();
       renderFundOverview();
       renderScoreInputs();
       renderDraftDonates();
@@ -1017,7 +1090,7 @@
           <th>
             <div class="th-date-wrap">
               <span>${s.date}</span>
-              <button type="button" class="btn btn-secondary btn-sm admin-only" style="padding:2px 6px;" data-action="edit-session" data-id="${s.id}" title="編輯場次">✎</button>
+              <button type="button" class="btn btn-secondary btn-sm" style="padding:2px 6px;" data-action="edit-session" data-id="${s.id}" title="編輯場次">✎</button>
             </div>
           </th>
         `;
@@ -1102,7 +1175,7 @@
             <span class="donate-donor">by ${d.donor}</span>
             ${d.note ? `<span class="donate-note">${d.note}</span>` : ""}
           </div>
-          <div class="admin-only" style="gap:6px;">
+          <div style="display:flex; gap:6px;">
             <button type="button" class="btn btn-secondary btn-sm" data-action="edit-donate" data-id="${d.id}">編輯</button>
             <button type="button" class="btn btn-danger btn-sm" data-action="delete-donate" data-id="${d.id}">刪除</button>
           </div>
@@ -1135,6 +1208,14 @@
       );
     }
 
+    // Enter key support on login input
+    document.getElementById("sitePassInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        attemptLogin();
+      }
+    });
+
     // Global Event Delegation
     document.addEventListener("input", (e) => {
       if (e.target.closest("#scoreInputsGrid")) {
@@ -1158,6 +1239,17 @@
 
       const action = btn.dataset.action;
 
+      if (action === "site-login") {
+        attemptLogin();
+        return;
+      }
+
+      if (action === "site-logout") {
+        sessionStorage.removeItem(AUTH_SESSION_KEY);
+        checkSiteAuth();
+        return;
+      }
+
       if (action === "close-modal") {
         closeModal();
         return;
@@ -1168,43 +1260,6 @@
         closeModal();
         if (typeof fn === "function") {
           await fn();
-        }
-        return;
-      }
-
-      if (action === "toggle-admin") {
-        if (isAdmin) {
-          isAdmin = false;
-          sessionStorage.removeItem("tim_admin");
-          renderAll();
-          showToast("已切換為訪客檢視模式");
-        } else {
-          openModal(
-            "管理員解鎖",
-            `
-              <div>請輸入管理員密碼以開啟新增與編輯功能：</div>
-              <input type="password" id="adminPassInput" placeholder="預設密碼 8888" />
-            `,
-            `
-              <button type="button" class="btn btn-secondary" data-action="close-modal">取消</button>
-              <button type="button" class="btn btn-primary" data-action="verify-admin">解鎖</button>
-            `
-          );
-          setTimeout(() => document.getElementById("adminPassInput")?.focus(), 50);
-        }
-        return;
-      }
-
-      if (action === "verify-admin") {
-        const val = document.getElementById("adminPassInput")?.value || "";
-        if (val === ADMIN_PASSCODE) {
-          isAdmin = true;
-          sessionStorage.setItem("tim_admin", "1");
-          closeModal();
-          renderAll();
-          showToast("已解鎖管理員模式");
-        } else {
-          showToast("密碼錯誤");
         }
         return;
       }
@@ -1544,8 +1599,7 @@
     });
 
     // Init
-    renderAll();
-    syncFromCloud();
+    checkSiteAuth();
   </script>
 </body>
 </html>
