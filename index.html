@@ -1,0 +1,1551 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Time is money · 牌桌戰績與圓桌基金帳本</title>
+  <style>
+    :root {
+      --bg-base: #1E181A;
+      --bg-card: #282023;
+      --bg-elevated: #32282B;
+      --bg-input: #191416;
+      --border-subtle: #3F3337;
+      --border-focus: #C89B6E;
+      --text-primary: #F3ECE7;
+      --text-secondary: #B8A9A3;
+      --text-muted: #847470;
+      --accent-gold: #D9A773;
+      --accent-gold-hover: #E5B98A;
+      --accent-berry: #B86B77;
+      --win-green: #7EC49B;
+      --win-green-bg: rgba(126, 196, 155, 0.14);
+      --lose-red: #E07A7A;
+      --lose-red-bg: rgba(224, 122, 122, 0.14);
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.28);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      touch-action: manipulation;
+      border: none;
+      background: none;
+      color: inherit;
+    }
+
+    button * {
+      pointer-events: none;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      line-height: 1.5;
+      padding: 16px 14px 64px;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 4px 2px;
+    }
+
+    .brand-title {
+      font-size: 1.65rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--accent-gold);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-sub {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .sync-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      vertical-align: middle;
+    }
+
+    .sync-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+
+    .sync-dot.online { background: var(--win-green); box-shadow: 0 0 6px var(--win-green); }
+    .sync-dot.syncing { background: var(--accent-gold); }
+    .sync-dot.offline { background: var(--lose-red); }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      font-weight: 500;
+      transition: all 0.15s ease;
+    }
+
+    .btn-secondary {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+    }
+
+    .btn-secondary:active { transform: scale(0.97); }
+
+    .btn-primary {
+      background: var(--accent-gold);
+      color: #1E181A;
+      font-weight: 600;
+    }
+
+    .btn-primary:hover { background: var(--accent-gold-hover); }
+    .btn-primary:active { transform: scale(0.98); }
+
+    .btn-danger {
+      background: rgba(224, 122, 122, 0.16);
+      border: 1px solid rgba(224, 122, 122, 0.35);
+      color: var(--lose-red);
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.78rem;
+    }
+
+    .admin-only {
+      display: none !important;
+    }
+
+    body.is-admin .admin-only {
+      display: inline-flex !important;
+    }
+
+    body.is-admin .admin-only-block {
+      display: block !important;
+    }
+
+    .admin-only-block {
+      display: none !important;
+    }
+
+    /* Card */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 1.02rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Fund Overview */
+    .fund-grid {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 640px) {
+      .fund-grid { grid-template-columns: 1fr; }
+    }
+
+    .stat-box {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+
+    .stat-box.highlight {
+      background: linear-gradient(135deg, rgba(217, 167, 115, 0.16), rgba(184, 107, 119, 0.12));
+      border-color: rgba(217, 167, 115, 0.4);
+    }
+
+    .stat-label {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 1.55rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+    }
+
+    .stat-box.highlight .stat-value {
+      color: var(--accent-gold);
+      font-size: 1.8rem;
+    }
+
+    .progress-wrap {
+      background: var(--bg-input);
+      border-radius: 999px;
+      height: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent-berry), var(--accent-gold));
+      border-radius: 999px;
+      transition: width 0.4s ease;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-top: 8px;
+    }
+
+    /* Quick Entry Form */
+    .form-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .input-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    input[type="text"], input[type="number"], input[type="password"], select {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      border-radius: var(--radius-sm);
+      padding: 8px 11px;
+      font-size: 0.92rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--border-focus);
+    }
+
+    .flash-highlight {
+      border-color: var(--accent-gold) !important;
+      box-shadow: 0 0 0 3px rgba(217, 167, 115, 0.28) !important;
+    }
+
+    .score-inputs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .score-item {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+    }
+
+    .score-item label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+
+    .score-control {
+      display: flex;
+      gap: 6px;
+    }
+
+    .btn-sign {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      font-weight: 700;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    .score-control input {
+      width: 100%;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .balance-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--bg-input);
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      margin-bottom: 14px;
+    }
+
+    .donate-draft-box {
+      border-top: 1px dashed var(--border-subtle);
+      padding-top: 14px;
+      margin-top: 8px;
+    }
+
+    .donate-draft-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 8px;
+    }
+
+    /* Matrix Table */
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    th, td {
+      padding: 11px 12px;
+      text-align: right;
+      border-bottom: 1px solid var(--border-subtle);
+      white-space: nowrap;
+    }
+
+    th {
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    th:first-child, td:first-child {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      text-align: left;
+      background: var(--bg-card);
+      font-weight: 600;
+      border-right: 1px solid var(--border-subtle);
+    }
+
+    th:first-child {
+      background: var(--bg-elevated);
+    }
+
+    th:last-child, td:last-child {
+      position: sticky;
+      right: 0;
+      z-index: 2;
+      background: var(--bg-elevated);
+      font-weight: 700;
+      border-left: 1px solid var(--border-subtle);
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    tr.banker-row td {
+      background: rgba(217, 167, 115, 0.06);
+    }
+
+    tr.banker-row td:first-child {
+      background: #2E2424;
+      color: var(--accent-gold);
+    }
+
+    .val-pos { color: var(--win-green); }
+    .val-neg { color: var(--lose-red); }
+    .val-zero { color: var(--text-muted); }
+
+    .th-date-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* Personal Stats Grid */
+    .personal-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 10px;
+    }
+
+    .personal-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .personal-name {
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .personal-games {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .personal-score {
+      font-size: 1.05rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Donate List */
+    .donate-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .donate-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+    }
+
+    .donate-info {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .donate-amount {
+      font-weight: 700;
+      color: var(--accent-gold);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .donate-donor {
+      font-weight: 500;
+    }
+
+    .donate-note {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      background: var(--bg-card);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(12, 9, 10, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 440px;
+      padding: 20px;
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55);
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+
+    .modal-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--accent-gold);
+      margin-bottom: 12px;
+    }
+
+    .modal-body {
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+      margin-bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .confirm-detail {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      color: var(--text-primary);
+      font-size: 0.88rem;
+      white-space: pre-line;
+      line-height: 1.6;
+    }
+
+    .player-chip-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .player-chip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      background: var(--bg-elevated);
+      border-radius: var(--radius-sm);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--accent-gold);
+      color: #1E181A;
+      font-weight: 600;
+      font-size: 0.88rem;
+      padding: 9px 18px;
+      border-radius: 999px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 200;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="header">
+      <div>
+        <div class="brand-title">
+          <span>Time is money</span>
+          <span class="sync-badge" id="syncBadge">
+            <span class="sync-dot" id="syncDot"></span>
+            <span id="syncText">準備連線</span>
+          </span>
+        </div>
+        <div class="brand-sub">牌桌戰績與圓桌基金帳本</div>
+      </div>
+      <div class="toolbar">
+        <button type="button" class="btn btn-secondary" id="btnToggleAdmin" data-action="toggle-admin">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span id="adminBtnLabel">管理員解鎖</span>
+        </button>
+        <button type="button" class="btn btn-secondary admin-only" data-action="open-target">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+          <span>目標設定</span>
+        </button>
+        <button type="button" class="btn btn-secondary admin-only" data-action="open-players">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>牌咖管理</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Round Table Fund Overview -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-gold)" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          <span>圓桌基金總覽</span>
+        </div>
+        <span style="font-size:0.82rem; color:var(--text-secondary);" id="targetLabel">目標 $25,000</span>
+      </div>
+      <div class="fund-grid">
+        <div class="stat-box highlight">
+          <div class="stat-label">圓桌基金總額（莊家 + Donate）</div>
+          <div class="stat-value" id="totalFundVal">$6,240</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">莊家累計</div>
+          <div class="stat-value" id="bankerTotalVal">$3,500</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">贏家 Donate 累計</div>
+          <div class="stat-value" id="donateTotalVal">$2,740</div>
+        </div>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-bar" id="fundProgressBar" style="width: 25%;"></div>
+      </div>
+      <div class="progress-meta">
+        <span id="progressPercentText">達成率 25.0%</span>
+        <span id="progressRemainText">距離目標還差 $18,760</span>
+      </div>
+    </section>
+
+    <!-- Quick Entry (Admin Only) -->
+    <section class="card admin-only-block" id="quickEntryCard">
+      <div class="card-header">
+        <div class="card-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-gold)" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+          <span>快速輸入當日戰績 & Donate</span>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" data-action="toggle-entry">
+          <span id="toggleEntryLabel">收合</span>
+        </button>
+      </div>
+      <div id="entryBody">
+        <div class="form-row">
+          <div class="input-group">
+            <label for="inputDate" style="font-size:0.86rem; color:var(--text-secondary);">日期</label>
+            <input type="text" id="inputDate" placeholder="例如 12/7" style="width:120px;" />
+            <button type="button" class="btn btn-secondary btn-sm" data-action="fill-today">帶入今日</button>
+          </div>
+        </div>
+
+        <div class="score-inputs-grid" id="scoreInputsGrid"></div>
+
+        <div class="balance-bar">
+          <span id="balanceStatusText">目前加總：0（已平衡）</span>
+          <button type="button" class="btn btn-secondary btn-sm" data-action="auto-balance">自動補齊最後一位差額</button>
+        </div>
+
+        <div class="donate-draft-box">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:0.86rem; color:var(--text-secondary); font-weight:500;">同場贏家 Donate（選填，可新增多筆）</span>
+            <button type="button" class="btn btn-secondary btn-sm" data-action="add-draft-donate">+ 增加一筆 Donate</button>
+          </div>
+          <div id="draftDonateList"></div>
+        </div>
+
+        <div style="margin-top:16px; display:flex; justify-content:flex-end;">
+          <button type="button" class="btn btn-primary" data-action="submit-session">儲存本場戰績 & Donate</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Matrix Table -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-gold)" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>
+          <span>牌桌戰績明細表</span>
+        </div>
+        <span style="font-size:0.8rem; color:var(--text-secondary);" id="sessionCountText">共 3 場</span>
+      </div>
+      <div class="table-wrap">
+        <table id="matrixTable"></table>
+      </div>
+    </section>
+
+    <!-- Personal Stats -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-gold)" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span>個人戰績總覽</span>
+        </div>
+      </div>
+      <div class="personal-grid" id="personalGrid"></div>
+    </section>
+
+    <!-- Donate Records -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-gold)" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          <span>贏家 Donate 明細</span>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm admin-only" data-action="open-add-donate">+ 新增 Donate</button>
+      </div>
+      <div class="donate-list" id="donateList"></div>
+    </section>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <div class="modal-title" id="modalTitle">標題</div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-actions" id="modalActions"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">已更新</div>
+
+  <script>
+    // =========================================================================
+    // 【設定區】請將第一步複製的 Firebase Realtime Database 網址貼在下方引號內
+    // 範例：const FIREBASE_DB_URL = "https://time-is-money-12345-default-rtdb.asia-southeast1.firebasedatabase.app";
+    // =========================================================================
+    const FIREBASE_DB_URL = "https://timeismoney-927-default-rtdb.asia-southeast1.firebasedatabase.app/";
+    const ADMIN_PASSCODE = "8888"; // 管理員解鎖密碼，可自行修改
+
+    const STORAGE_KEY = "time_is_money_v3_data";
+
+    const DEFAULT_DATA = {
+      target: 25000,
+      players: ["Elaine", "Eva", "Hana", "Peggy"],
+      sessions: [
+        { id: "s1", date: "12/6", banker: 1400, scores: { Elaine: -340, Eva: 160, Hana: 840, Peggy: -2060 } },
+        { id: "s2", date: "1/19", banker: 1400, scores: { Elaine: 780, Eva: 150, Hana: -3050, Peggy: 720 } },
+        { id: "s3", date: "3/28", banker: 700, scores: { Elaine: 1260, Eva: -460, Hana: -240, Peggy: -1260 } }
+      ],
+      donates: [
+        { id: "d1", donor: "Elaine", amount: 60, note: "" },
+        { id: "d2", donor: "Eva", amount: 280, note: "" },
+        { id: "d3", donor: "Eva", amount: 300, note: "10/17" },
+        { id: "d4", donor: "Eva", amount: 1600, note: "尾牙" },
+        { id: "d5", donor: "Elaine & Eva", amount: 500, note: "" }
+      ]
+    };
+
+    let state = loadLocalData();
+    let isAdmin = sessionStorage.getItem("tim_admin") === "1";
+    let draftDonates = [];
+    let pendingConfirmFn = null;
+
+    function loadLocalData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.players) && Array.isArray(parsed.sessions)) {
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_DATA));
+    }
+
+    function setSyncStatus(status, text) {
+      const dot = document.getElementById("syncDot");
+      const label = document.getElementById("syncText");
+      dot.className = "sync-dot " + status;
+      label.textContent = text;
+    }
+
+    function getCleanDbUrl() {
+      return FIREBASE_DB_URL.trim().replace(/\/+$/, "");
+    }
+
+    async function syncFromCloud() {
+      const url = getCleanDbUrl();
+      if (!url) {
+        setSyncStatus("offline", "本機模式（未填雲端網址）");
+        return;
+      }
+      setSyncStatus("syncing", "同步中...");
+      try {
+        const res = await fetch(url + "/ledger.json?t=" + Date.now());
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const cloudData = await res.json();
+        if (cloudData && Array.isArray(cloudData.players)) {
+          cloudData.sessions = cloudData.sessions || [];
+          cloudData.donates = cloudData.donates || [];
+          state = cloudData;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          renderAll();
+          setSyncStatus("online", "雲端已即時同步");
+        } else {
+          await pushToCloud();
+        }
+      } catch (err) {
+        setSyncStatus("offline", "雲端連線失敗（已用本機資料）");
+      }
+    }
+
+    async function pushToCloud() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      const url = getCleanDbUrl();
+      if (!url) {
+        setSyncStatus("offline", "已儲存於本機");
+        return;
+      }
+      setSyncStatus("syncing", "正在上傳雲端...");
+      try {
+        const res = await fetch(url + "/ledger.json", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(state)
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        setSyncStatus("online", "雲端已同步（所有人可見）");
+      } catch (err) {
+        setSyncStatus("offline", "上傳雲端失敗，請檢查規則");
+        showToast("雲端同步失敗，已暫存本機");
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function fmtMoney(num) {
+      const sign = num < 0 ? "-" : "";
+      return sign + "$" + Math.abs(Math.round(num)).toLocaleString("en-US");
+    }
+
+    function fmtSigned(num) {
+      if (num === null || num === undefined || num === "") return "-";
+      const n = Number(num);
+      if (n === 0) return "0";
+      return (n > 0 ? "+" : "") + n.toLocaleString("en-US");
+    }
+
+    function valClass(num) {
+      if (num === null || num === undefined || num === "") return "val-zero";
+      const n = Number(num);
+      if (n > 0) return "val-pos";
+      if (n < 0) return "val-neg";
+      return "val-zero";
+    }
+
+    function updateAdminUI() {
+      document.body.classList.toggle("is-admin", isAdmin);
+      document.getElementById("adminBtnLabel").textContent = isAdmin ? "鎖定為訪客檢視" : "管理員解鎖";
+    }
+
+    function renderAll() {
+      updateAdminUI();
+      renderFundOverview();
+      renderScoreInputs();
+      renderDraftDonates();
+      renderMatrixTable();
+      renderPersonalStats();
+      renderDonateList();
+    }
+
+    function renderFundOverview() {
+      const bankerTotal = state.sessions.reduce((sum, s) => sum + (Number(s.banker) || 0), 0);
+      const donateTotal = state.donates.reduce((sum, d) => sum + (Number(d.amount) || 0), 0);
+      const totalFund = bankerTotal + donateTotal;
+      const target = Number(state.target) || 25000;
+      const pct = Math.min(100, Math.max(0, (totalFund / target) * 100));
+      const remain = Math.max(0, target - totalFund);
+
+      document.getElementById("targetLabel").textContent = "目標 " + fmtMoney(target);
+      document.getElementById("totalFundVal").textContent = fmtMoney(totalFund);
+      document.getElementById("bankerTotalVal").textContent = fmtMoney(bankerTotal);
+      document.getElementById("donateTotalVal").textContent = fmtMoney(donateTotal);
+      document.getElementById("fundProgressBar").style.width = pct.toFixed(1) + "%";
+      document.getElementById("progressPercentText").textContent = "達成率 " + pct.toFixed(1) + "%";
+      document.getElementById("progressRemainText").textContent = remain > 0 ? ("距離目標還差 " + fmtMoney(remain)) : "已達成圓桌基金目標";
+    }
+
+    function renderScoreInputs() {
+      const grid = document.getElementById("scoreInputsGrid");
+      const currentVals = {};
+      grid.querySelectorAll("input[data-role]").forEach(inp => {
+        currentVals[inp.dataset.role] = inp.value;
+      });
+
+      const roles = ["__banker__", ...state.players];
+      grid.innerHTML = roles.map(role => {
+        const label = role === "__banker__" ? "莊家" : role;
+        const val = currentVals[role] !== undefined ? currentVals[role] : "";
+        return `
+          <div class="score-item">
+            <label><span>${label}</span></label>
+            <div class="score-control">
+              <button type="button" class="btn-sign" data-action="toggle-sign" data-role="${role}">±</button>
+              <input type="number" inputmode="numeric" data-role="${role}" placeholder="0" value="${val}" />
+            </div>
+          </div>
+        `;
+      }).join("");
+      updateBalanceIndicator();
+    }
+
+    function updateBalanceIndicator() {
+      const inputs = document.querySelectorAll("#scoreInputsGrid input[data-role]");
+      let sum = 0;
+      inputs.forEach(inp => { sum += Number(inp.value) || 0; });
+      const el = document.getElementById("balanceStatusText");
+      if (sum === 0) {
+        el.innerHTML = `目前加總：<strong class="val-pos">0（已平衡）</strong>`;
+      } else {
+        el.innerHTML = `目前加總：<strong class="val-neg">${fmtSigned(sum)}（差額 ${fmtSigned(-sum)}）</strong>`;
+      }
+    }
+
+    function renderDraftDonates() {
+      const box = document.getElementById("draftDonateList");
+      if (!draftDonates.length) {
+        box.innerHTML = `<div style="font-size:0.8rem; color:var(--text-muted); margin-top:6px;">尚未新增本場 Donate</div>`;
+        return;
+      }
+      const donorOptions = [...state.players, ...buildComboOptions()].map(p => `<option value="${p}">${p}</option>`).join("");
+      box.innerHTML = draftDonates.map((d, idx) => `
+        <div class="donate-draft-row">
+          <select data-draft-idx="${idx}" data-field="donor">${donorOptions}</select>
+          <input type="number" inputmode="numeric" placeholder="金額" value="${d.amount}" data-draft-idx="${idx}" data-field="amount" style="width:100px;" />
+          <input type="text" placeholder="備註（選填）" value="${d.note}" data-draft-idx="${idx}" data-field="note" style="width:120px;" />
+          <button type="button" class="btn btn-danger btn-sm" data-action="remove-draft-donate" data-idx="${idx}">移除</button>
+        </div>
+      `).join("");
+
+      box.querySelectorAll("select").forEach(sel => {
+        const idx = Number(sel.dataset.draftIdx);
+        sel.value = draftDonates[idx].donor;
+      });
+    }
+
+    function buildComboOptions() {
+      const combos = [];
+      for (let i = 0; i < state.players.length; i++) {
+        for (let j = i + 1; j < state.players.length; j++) {
+          combos.push(`${state.players[i]} & ${state.players[j]}`);
+        }
+      }
+      return combos;
+    }
+
+    function renderMatrixTable() {
+      const table = document.getElementById("matrixTable");
+      document.getElementById("sessionCountText").textContent = `共 ${state.sessions.length} 場`;
+
+      let thead = `<thead><tr><th>牌咖</th>`;
+      state.sessions.forEach(s => {
+        thead += `
+          <th>
+            <div class="th-date-wrap">
+              <span>${s.date}</span>
+              <button type="button" class="btn btn-secondary btn-sm admin-only" style="padding:2px 6px;" data-action="edit-session" data-id="${s.id}" title="編輯場次">✎</button>
+            </div>
+          </th>
+        `;
+      });
+      thead += `<th>總計</th></tr></thead>`;
+
+      const bankerSum = state.sessions.reduce((acc, s) => acc + (Number(s.banker) || 0), 0);
+      let tbody = `<tbody><tr class="banker-row"><td>莊家</td>`;
+      state.sessions.forEach(s => {
+        const v = Number(s.banker) || 0;
+        tbody += `<td class="${valClass(v)}">${fmtSigned(v)}</td>`;
+      });
+      tbody += `<td class="${valClass(bankerSum)}">${fmtSigned(bankerSum)}</td></tr>`;
+
+      state.players.forEach(player => {
+        let pSum = 0;
+        tbody += `<tr><td>${player}</td>`;
+        state.sessions.forEach(s => {
+          const hasScore = s.scores && s.scores[player] !== undefined && s.scores[player] !== null && s.scores[player] !== "";
+          if (hasScore) {
+            const v = Number(s.scores[player]);
+            pSum += v;
+            tbody += `<td class="${valClass(v)}">${fmtSigned(v)}</td>`;
+          } else {
+            tbody += `<td class="val-zero">-</td>`;
+          }
+        });
+        tbody += `<td class="${valClass(pSum)}">${fmtSigned(pSum)}</td></tr>`;
+      });
+      tbody += `</tbody>`;
+
+      table.innerHTML = thead + tbody;
+    }
+
+    function renderPersonalStats() {
+      const grid = document.getElementById("personalGrid");
+      const bankerTotal = state.sessions.reduce((acc, s) => acc + (Number(s.banker) || 0), 0);
+
+      let html = `
+        <div class="personal-card">
+          <div>
+            <div class="personal-name" style="color:var(--accent-gold);">莊家</div>
+            <div class="personal-games">累計 ${state.sessions.length} 場</div>
+          </div>
+          <div class="personal-score ${valClass(bankerTotal)}">${fmtSigned(bankerTotal)}</div>
+        </div>
+      `;
+
+      state.players.forEach(player => {
+        let total = 0;
+        let games = 0;
+        state.sessions.forEach(s => {
+          if (s.scores && s.scores[player] !== undefined && s.scores[player] !== null && s.scores[player] !== "") {
+            total += Number(s.scores[player]);
+            games += 1;
+          }
+        });
+        html += `
+          <div class="personal-card">
+            <div>
+              <div class="personal-name">${player}</div>
+              <div class="personal-games">出賽 ${games} 場</div>
+            </div>
+            <div class="personal-score ${valClass(total)}">${fmtSigned(total)}</div>
+          </div>
+        `;
+      });
+
+      grid.innerHTML = html;
+    }
+
+    function renderDonateList() {
+      const list = document.getElementById("donateList");
+      if (!state.donates.length) {
+        list.innerHTML = `<div style="color:var(--text-muted); font-size:0.88rem;">尚無 Donate 紀錄</div>`;
+        return;
+      }
+      list.innerHTML = state.donates.map(d => `
+        <div class="donate-item">
+          <div class="donate-info">
+            <span class="donate-amount">${fmtMoney(d.amount)}</span>
+            <span class="donate-donor">by ${d.donor}</span>
+            ${d.note ? `<span class="donate-note">${d.note}</span>` : ""}
+          </div>
+          <div class="admin-only" style="gap:6px;">
+            <button type="button" class="btn btn-secondary btn-sm" data-action="edit-donate" data-id="${d.id}">編輯</button>
+            <button type="button" class="btn btn-danger btn-sm" data-action="delete-donate" data-id="${d.id}">刪除</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    // Modal Helpers
+    function openModal(title, bodyHtml, actionsHtml) {
+      document.getElementById("modalTitle").textContent = title;
+      document.getElementById("modalBody").innerHTML = bodyHtml;
+      document.getElementById("modalActions").innerHTML = actionsHtml;
+      document.getElementById("modalBackdrop").classList.add("open");
+    }
+
+    function closeModal() {
+      document.getElementById("modalBackdrop").classList.remove("open");
+      pendingConfirmFn = null;
+    }
+
+    function askConfirm(title, detailText, onConfirm) {
+      pendingConfirmFn = onConfirm;
+      openModal(
+        title,
+        `<div class="confirm-detail">${detailText}</div>`,
+        `
+          <button type="button" class="btn btn-secondary" data-action="close-modal">取消</button>
+          <button type="button" class="btn btn-primary" data-action="confirm-exec">確認執行</button>
+        `
+      );
+    }
+
+    // Global Event Delegation
+    document.addEventListener("input", (e) => {
+      if (e.target.closest("#scoreInputsGrid")) {
+        updateBalanceIndicator();
+      }
+      if (e.target.dataset.draftIdx !== undefined) {
+        const idx = Number(e.target.dataset.draftIdx);
+        const field = e.target.dataset.field;
+        if (draftDonates[idx]) {
+          draftDonates[idx][field] = e.target.value;
+        }
+      }
+    });
+
+    document.addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-action]");
+      if (!btn) {
+        if (e.target.id === "modalBackdrop") closeModal();
+        return;
+      }
+
+      const action = btn.dataset.action;
+
+      if (action === "close-modal") {
+        closeModal();
+        return;
+      }
+
+      if (action === "confirm-exec") {
+        const fn = pendingConfirmFn;
+        closeModal();
+        if (typeof fn === "function") {
+          await fn();
+        }
+        return;
+      }
+
+      if (action === "toggle-admin") {
+        if (isAdmin) {
+          isAdmin = false;
+          sessionStorage.removeItem("tim_admin");
+          renderAll();
+          showToast("已切換為訪客檢視模式");
+        } else {
+          openModal(
+            "管理員解鎖",
+            `
+              <div>請輸入管理員密碼以開啟新增與編輯功能：</div>
+              <input type="password" id="adminPassInput" placeholder="預設密碼 8888" />
+            `,
+            `
+              <button type="button" class="btn btn-secondary" data-action="close-modal">取消</button>
+              <button type="button" class="btn btn-primary" data-action="verify-admin">解鎖</button>
+            `
+          );
+          setTimeout(() => document.getElementById("adminPassInput")?.focus(), 50);
+        }
+        return;
+      }
+
+      if (action === "verify-admin") {
+        const val = document.getElementById("adminPassInput")?.value || "";
+        if (val === ADMIN_PASSCODE) {
+          isAdmin = true;
+          sessionStorage.setItem("tim_admin", "1");
+          closeModal();
+          renderAll();
+          showToast("已解鎖管理員模式");
+        } else {
+          showToast("密碼錯誤");
+        }
+        return;
+      }
+
+      if (action === "fill-today") {
+        const now = new Date();
+        const str = `${now.getMonth() + 1}/${now.getDate()}`;
+        const inp = document.getElementById("inputDate");
+        inp.value = str;
+        inp.classList.remove("flash-highlight");
+        void inp.offsetWidth;
+        inp.classList.add("flash-highlight");
+        showToast("已帶入今日 " + str);
+        return;
+      }
+
+      if (action === "toggle-entry") {
+        const body = document.getElementById("entryBody");
+        const label = document.getElementById("toggleEntryLabel");
+        const hidden = body.style.display === "none";
+        body.style.display = hidden ? "block" : "none";
+        label.textContent = hidden ? "收合" : "展開";
+        return;
+      }
+
+      if (action === "toggle-sign") {
+        const role = btn.dataset.role;
+        const inp = document.querySelector(`#scoreInputsGrid input[data-role="${role}"]`);
+        if (inp) {
+          const cur = Number(inp.value) || 0;
+          inp.value = cur === 0 ? "-" : String(-cur);
+          updateBalanceIndicator();
+        }
+        return;
+      }
+
+      if (action === "auto-balance") {
+        const inputs = Array.from(document.querySelectorAll("#scoreInputsGrid input[data-role]"));
+        if (!inputs.length) return;
+        const targetInp = inputs[inputs.length - 1];
+        let othersSum = 0;
+        inputs.slice(0, -1).forEach(i => { othersSum += Number(i.value) || 0; });
+        targetInp.value = String(-othersSum);
+        updateBalanceIndicator();
+        showToast("已自動補齊差額");
+        return;
+      }
+
+      if (action === "add-draft-donate") {
+        draftDonates.push({ donor: state.players[0] || "Eva", amount: "", note: "" });
+        renderDraftDonates();
+        return;
+      }
+
+      if (action === "remove-draft-donate") {
+        const idx = Number(btn.dataset.idx);
+        draftDonates.splice(idx, 1);
+        renderDraftDonates();
+        return;
+      }
+
+      if (action === "submit-session") {
+        const dateStr = document.getElementById("inputDate").value.trim();
+        if (!dateStr) {
+          showToast("請先輸入日期");
+          return;
+        }
+        const bankerVal = Number(document.querySelector('#scoreInputsGrid input[data-role="__banker__"]').value) || 0;
+        const scores = {};
+        let detailLines = [`日期：${dateStr}`, `莊家：${fmtSigned(bankerVal)}`];
+        state.players.forEach(p => {
+          const raw = document.querySelector(`#scoreInputsGrid input[data-role="${p}"]`).value;
+          if (raw !== "") {
+            scores[p] = Number(raw) || 0;
+            detailLines.push(`${p}：${fmtSigned(scores[p])}`);
+          }
+        });
+
+        const validDonates = draftDonates
+          .filter(d => Number(d.amount) > 0)
+          .map(d => ({
+            id: "d_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+            donor: d.donor,
+            amount: Number(d.amount),
+            note: (d.note || "").trim()
+          }));
+
+        if (validDonates.length) {
+          detailLines.push("──────────");
+          validDonates.forEach(d => {
+            detailLines.push(`Donate：${fmtMoney(d.amount)} by ${d.donor}${d.note ? ` (${d.note})` : ""}`);
+          });
+        }
+
+        askConfirm("確認儲存本場戰績與 Donate？", detailLines.join("\n"), async () => {
+          state.sessions.push({
+            id: "s_" + Date.now(),
+            date: dateStr,
+            banker: bankerVal,
+            scores
+          });
+          if (validDonates.length) {
+            state.donates.push(...validDonates);
+          }
+          document.getElementById("inputDate").value = "";
+          document.querySelectorAll("#scoreInputsGrid input").forEach(i => { i.value = ""; });
+          draftDonates = [];
+          renderAll();
+          await pushToCloud();
+          showToast("已儲存並同步戰績");
+        });
+        return;
+      }
+
+      if (action === "edit-session") {
+        const id = btn.dataset.id;
+        const session = state.sessions.find(s => s.id === id);
+        if (!session) return;
+
+        let fieldsHtml = `
+          <div>
+            <label style="font-size:0.82rem;">日期</label>
+            <input type="text" id="editSessionDate" value="${session.date}" style="width:100%; margin-top:4px;" />
+          </div>
+          <div>
+            <label style="font-size:0.82rem;">莊家</label>
+            <input type="number" id="editSessionBanker" value="${session.banker}" style="width:100%; margin-top:4px;" />
+          </div>
+        `;
+        state.players.forEach(p => {
+          const val = session.scores && session.scores[p] !== undefined ? session.scores[p] : "";
+          fieldsHtml += `
+            <div>
+              <label style="font-size:0.82rem;">${p}（留空代表未參與）</label>
+              <input type="number" data-edit-player="${p}" value="${val}" style="width:100%; margin-top:4px;" />
+            </div>
+          `;
+        });
+
+        openModal(
+          `編輯 ${session.date} 場次`,
+          fieldsHtml,
+          `
+            <button type="button" class="btn btn-danger" style="margin-right:auto;" data-action="delete-session" data-id="${id}">刪除此場</button>
+            <button type="button" class="btn btn-secondary" data-action="close-modal">取消</button>
+            <button type="button" class="btn btn-primary" data-action="save-edit-session" data-id="${id}">儲存修改</button>
+          `
+        );
+        return;
+      }
+
+      if (action === "save-edit-session") {
+        const id = btn.dataset.id;
+        const newDate = document.getElementById("editSessionDate").value.trim();
+        const newBanker = Number(document.getElementById("editSessionBanker").value) || 0;
+        if (!newDate) { showToast("日期不可空白"); return; }
+        const newScores = {};
+        document.querySelectorAll("[data-edit-player]").forEach(inp => {
+          if (inp.value !== "") {
+            newScores[inp.dataset.editPlayer] = Number(inp.value) || 0;
+          }
+        });
+
+        askConfirm("確認修改此場戰績？", `日期：${newDate}\n莊家：${fmtSigned(newBanker)}`, async () => {
+          const idx = state.sessions.findIndex(s => s.id === id);
+          if (idx !== -1) {
+            state.sessions[idx] = { id, date: newDate, banker: newBanker, scores: newScores };
+            renderAll();
+            await pushToCloud();
+            showToast("場次已更新");
+          }
+        });
+        return;
+      }
+
+      if (action === "delete-session") {
+        const id = btn.dataset.id;
+        const s = state.sessions.find(x => x.id === id);
+        if (!s) return;
+        askConfirm("確認刪除此場戰績？", `即將刪除 ${s.date} 的戰績紀錄（莊家 ${fmtSigned(s.banker)}），刪除後無法復原。`, async () => {
+          state.sessions = state.sessions.filter(x => x.id !== id);
+          renderAll();
+          await pushToCloud();
+          showToast("已刪除場次");
+        });
+        return;
+      }
+
+      if (action === "open-add-donate" || action === "edit-donate") {
+        const isEdit = action === "edit-donate";
+        const item = isEdit ? state.donates.find(d => d.id === btn.dataset.id) : { donor: state.players[0] || "Eva", amount: "", note: "" };
+        if (!item) return;
+
+        const allOptions = [...state.players, ...buildComboOptions()];
+        if (!allOptions.includes(item.donor)) allOptions.unshift(item.donor);
+        const optionsHtml = allOptions.map(o => `<option value="${o}" ${o === item.donor ? "selected" : ""}>${o}</option>`).join("");
+
+        openModal(
+          isEdit ? "編輯 Donate 紀錄" : "新增 Donate 紀錄",
+          `
+            <div>
+              <label style="font-size:0.82rem;">贊助牌咖</label>
+              <select id="modalDonateDonor" style="width:100%; margin-top:4px;">${optionsHtml}</select>
+            </div>
+            <div>
+              <label style="font-size:0.82rem;">金額</label>
+              <input type="number" inputmode="numeric" id="modalDonateAmount" value="${item.amount}" placeholder="輸入金額" style="width:100%; margin-top:4px;" />
+            </div>
+            <div>
+              <label style="font-size:0.82rem;">日期 / 備註（選填，不限時間）</label>
+              <input type="text" id="modalDonateNote" value="${item.note || ""}" placeholder="例如 10/17、尾牙，或直接留白" style="width:100%; margin-top:4px;" />
+            </div>
+          `,
+          `
+            <button type="button" class="btn btn-secondary" data-action="close-modal">取消</button>
+            <button type="button" class="btn btn-primary" data-action="save-donate" data-id="${isEdit ? item.id : ""}">下一步</button>
+          `
+        );
+        return;
+      }
+
+      if (action === "save-donate") {
+        const editId = btn.dataset.id;
+        const donor = document.getElementById("modalDonateDonor").value;
+        const amount = Number(document.getElementById("modalDonateAmount").value);
+        const note = document.getElementById("modalDonateNote").value.trim();
+
+        if (!amount || amount <= 0) {
+          showToast("請輸入有效金額");
+          return;
+        }
+
+        askConfirm(
+          editId ? "確認修改此筆 Donate？" : "確認新增此筆 Donate？",
+          `贊助人：${donor}\n金額：${fmtMoney(amount)}${note ? `\n備註：${note}` : ""}`,
+          async () => {
+            if (editId) {
+              const idx = state.donates.findIndex(d => d.id === editId);
+              if (idx !== -1) state.donates[idx] = { id: editId, donor, amount, note };
+            } else {
+              state.donates.push({ id: "d_" + Date.now(), donor, amount, note });
+            }
+            renderAll();
+            await pushToCloud();
+            showToast(editId ? "已更新 Donate" : "已新增 Donate");
+          }
+        );
+        return;
+      }
+
+      if (action === "delete-donate") {
+        const id = btn.dataset.id;
+        const item = state.donates.find(d => d.id === id);
+        if (!item) return;
+        askConfirm("確認刪除此筆 Donate？", `即將刪除 ${fmtMoney(item.amount)} by ${item.donor} 的紀錄。`, async () => {
+          state.donates = state.donates.filter(d => d.id !== id);
+          renderAll();
+          await pushToCloud();
+          showToast("已刪除 Donate");
+        });
+        return;
+      }
+
+      if (action === "open-target") {
+        openModal(
+          "圓桌基金目標設定",
+          `
+            <div>設定圓桌基金目標金額：</div>
+            <input type="number" inputmode="numeric" id="modalTargetInput" value="${state.target}" style="width:100%;" />
+          `,
+          `
+            <button type="button" class="btn btn-secondary" data-action="close-modal">取消</button>
+            <button type="button" class="btn btn-primary" data-action="save-target">下一步</button>
+          `
+        );
+        return;
+      }
+
+      if (action === "save-target") {
+        const val = Number(document.getElementById("modalTargetInput").value);
+        if (!val || val <= 0) { showToast("請輸入有效金額"); return; }
+        askConfirm("確認更新圓桌基金目標？", `新目標金額：${fmtMoney(val)}`, async () => {
+          state.target = val;
+          renderAll();
+          await pushToCloud();
+          showToast("已更新目標金額");
+        });
+        return;
+      }
+
+      if (action === "open-players") {
+        const chipsHtml = state.players.map(p => `
+          <div class="player-chip">
+            <span>${p}</span>
+            <button type="button" class="btn btn-danger btn-sm" data-action="remove-player" data-name="${p}">移除</button>
+          </div>
+        `).join("");
+
+        openModal(
+          "牌咖管理",
+          `
+            <div style="display:flex; gap:8px;">
+              <input type="text" id="newPlayerName" placeholder="輸入新牌咖名字" style="flex:1;" />
+              <button type="button" class="btn btn-primary" data-action="add-player">新增</button>
+            </div>
+            <div class="player-chip-list">${chipsHtml}</div>
+          `,
+          `<button type="button" class="btn btn-secondary" data-action="close-modal">關閉</button>`
+        );
+        return;
+      }
+
+      if (action === "add-player") {
+        const name = document.getElementById("newPlayerName").value.trim();
+        if (!name) { showToast("請輸入名字"); return; }
+        if (state.players.includes(name)) { showToast("此牌咖已存在"); return; }
+        askConfirm("確認新增牌咖？", `新增牌咖：${name}\n（過去未參與場次將自動顯示 -）`, async () => {
+          state.players.push(name);
+          renderAll();
+          await pushToCloud();
+          showToast("已新增牌咖 " + name);
+        });
+        return;
+      }
+
+      if (action === "remove-player") {
+        const name = btn.dataset.name;
+        if (state.players.length <= 1) { showToast("至少需保留一位牌咖"); return; }
+        askConfirm("確認移除牌咖？", `確定要從名單中移除「${name}」嗎？`, async () => {
+          state.players = state.players.filter(p => p !== name);
+          renderAll();
+          await pushToCloud();
+          showToast("已移除 " + name);
+        });
+        return;
+      }
+    });
+
+    // Init
+    renderAll();
+    syncFromCloud();
+  </script>
+</body>
+</html>
